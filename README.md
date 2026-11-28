@@ -4,24 +4,27 @@
 
 A Splunk SIEM lab that stands up on one Linux machine. Docker Compose
 deployment, scripted forwarder setup, and a working ingestion path for
-Windows endpoint logs.
+Windows endpoint logs. Six scheduled detection rules, three dashboards
+plus a SOC metrics view, ATT&CK mapping and a webhook alert loop.
 
 ## What you get
 
 Start the compose stack, open Splunk, and query the incoming events.
 Every machine you point the forwarder at shows up in the index: logons,
-process starts, PowerShell activity, DNS lookups. All of it searchable
-in one place.
+process starts, PowerShell activity, registry writes. The same rules
+run every five minutes, decorate results with asset and threat-intel
+lookups, and post the alert digest to a local webhook receiver.
 
 ## Where each part runs
 
 - Splunk receiver: Linux, Docker (this machine)
 - Windows endpoint: via deploy-forwarder.ps1 when a Windows box is available
-- Demo data in the screenshots: Windows-shaped events (Sysmon/Security) sent
-  to the HTTP Event Collector from the Linux lab machine
-- Replayable demo dataset: [demo/](demo/) ships real Mordor captures plus a
-  labeled 4625 burst; [demo/README.md](demo/README.md) has the two commands
-  that reproduce the dashboards end to end
+- Demo data: the replay dataset is Windows-shaped Sysmon/Security telemetry
+  sent to the HTTP Event Collector from the Linux lab machine
+- Replayable demo dataset: [demo/](demo/) ships real Mordor captures, a
+  labeled 4625 burst and one labeled 4624 success; [demo/README.md](demo/README.md)
+  has the commands that reproduce the detections and the attac
+  correlation end to end
 
 ## Log sources
 
@@ -32,52 +35,109 @@ in one place.
 
 ## What is inside
 
-- `docker-compose.yml`: the full Splunk stack, one command to start; it
-  mounts `configs/logharbor/local` into the receiver app
-- `setup/`: install and configuration scripts
+- `docker-compose.yml`: the full Splunk stack; it mounts the whole
+  `configs/logharbor` app directory into the receiver
+- `setup/`: install, configuration and alert-loop scripts
   - `install-splunk.sh`: unattended Splunk Enterprise install
-  - `configure-inputs.sh`: deploys the repo config into the app
+  - `configure-inputs.sh`: deploys the app config, views and lookups (bare-metal)
   - `create-hec-token.sh`: enables HEC and creates the replay token
   - `deploy-forwarder.ps1`: Windows endpoint forwarder deployment
-- `docs/`: a step-by-step guide from first login to writing SPL
-  detections
-- `configs/logharbor/local/`: inputs, props/transforms (parsing and
-  index routing), indexes and the five saved searches (with the
-  brute-force webhook alert)
-- `spl/`: the five detections as standalone SPL plus the triage
-  walkthrough
+  - `fix-forwarder-sysmon.ps1`: finishes the Sysmon input on the Windows VM
+  - `alert-receiver.py` / `start-alert-receiver.sh`: local webhook receiver
+- `docs/`: setup guide, triage walkthrough, verification log
+- `configs/logharbor/`:
+  - `default/app.conf`: app metadata
+  - `local/`: inputs, props/transforms (parsing, index routing, lookups),
+    indexes, six saved searches
+  - `local/data/ui/views/`: the four dashboards shipped as app views
+  - `lookups/`: assets, privileged-account watchlist, lab threat intel
+- `spl/`: the detections as standalone SPL plus the triage walkthrough
+- `investigation-reports/`: IR-LH-001, a worked brute-force investigation
 
 ## Quick start
 
 ```bash
 cp .env.example .env    # set LH_PASSWORD (8+ chars)
-docker compose up -d
+docker compose up -d    # first boot takes a few minutes
 ```
 
 Splunk Web listens on port 8000 (admin / your LH_PASSWORD). Compose
-refuses to start when LH_PASSWORD is unset, so there is no default
-password to guess. Give Splunk a few minutes for the first boot.
+refuses to start when LH_PASSWORD is unset. HEC (8088) and the REST API
+(8089) are published too, so replay and saved-search dispatch work from
+the host. If :8000 is taken (for example by the Lynx API), set
+`SPLUNK_WEB_PORT=8001` in `.env`.
 
-## The five detections
+On Linux the container user must be able to write the mounted app dir,
+because Splunk stores saved-search scheduling metadata there:
 
-| Search | Index | Source | What it catches |
-| --- | --- | --- | --- |
-| brute-force.spl | wineventlog | Security 4625 | failed logons clustered per source |
-| encoded-powershell.spl | sysmon | Sysmon 1 | -EncodedCommand / -enc command lines |
-| scheduled-tasks.spl | sysmon | Sysmon 1 | schtasks /create executions |
-| lateral-movement.spl | wineventlog | Security 5140 | network share access attempts |
-| persistence.spl | sysmon | Sysmon 13 | Run key and startup folder writes |
+```bash
+chmod -R o+w configs/logharbor
+```
+
+Then start the alert receiver and replay the dataset:
+
+```bash
+bash setup/start-alert-receiver.sh
+python3 demo/replay_to_splunk.py demo/events \
+    --hec-url https://localhost:8088 --hec-token <token> --now --insecure
+```
+
+## The detection rules
+
+| Rule | Index | Source | ATT&CK | What it catches |
+| --- | --- | --- | --- | --- |
+| LH - Brute Force Detection | wineventlog | Security 4625 | T1110.001 | failed logons clustered per source over 5 minutes |
+| LH - Encoded PowerShell | sysmon | Sysmon 1 | T1059.001, T1027 | -EncodedCommand / -enc command lines |
+| LH - Scheduled Tasks | sysmon | Sysmon 1 | T1053.005 | schtasks /create executions |
+| LH - Lateral Movement | wineventlog | Security 5140 | T1021.002 | network share access per source and share |
+| LH - Persistence | sysmon | Sysmon 13 | T1547.001 | Run key and startup folder writes |
+| LH - Brute Force to Success | wineventlog | Security 4624 + 4625 | T1110 -> T1078 | failed burst followed by a successful logon from the same source |
+
+All six run every five minutes with a trigger condition and a webhook
+action. The first five are also in `spl/` as standalone files.
 
 A note on field names: the searches coalesce `src_ip`/`IpAddress` and
-`user`/`SubjectUserName` so they return rows with or without the
-Splunk Add-on for Windows installed, and the lateral-movement search
-uses 5140 (share access) where `ShareName` actually exists.
+`user`/`TargetUserName` or `SubjectUserName` so they return rows with or
+without the Splunk Add-on for Windows installed, and lateral movement
+uses 5140 (share access) where `ShareName` actually exists. Brute force,
+lateral movement and the correlation rule are enriched with the
+`lh_watchlist_users`, `lh_assets` and `lh_threat_intel_ip` lookups.
+
+## Verification status (28/11/2026)
+
+What was executed end to end in the lab, not just written. Full evidence
+log: [docs/VERIFICATION_2026-11-28.md](docs/VERIFICATION_2026-11-28.md).
+
+| Check | Result |
+| --- | --- |
+| HEC replay of the bundled dataset | 16/16 events accepted |
+| Index routing | 13 Security events -> `wineventlog`, 3 Sysmon -> `sysmon` |
+| Detection rules | all return rows on the replayed data (brute-force cluster: 8 failures from 203.0.113.66 in a 5-minute bin) |
+| Saved searches on cron | `search_type="scheduled"`, results 1-2 per rule 50 seconds after the boundary |
+| Alert trigger + webhook | every rule fires; receiver answers HTTP 200 and logs the result |
+| Correlation rule | fires on the labeled 4624 success that follows the 4625 burst |
+| SOC metrics dashboard | alerts fired, events by index, noisiest sources, watchlist activity |
+| Sysmon via forwarder | path fixed in `deploy-forwarder.ps1` + `props.conf`; run `setup/fix-forwarder-sysmon.ps1` on the Windows VM and confirm with `index=sysmon host=<vm> | stats count` |
+
+## Alert loop (local, no external service)
+
+```bash
+bash setup/start-alert-receiver.sh        # receiver inside the container
+bash setup/start-alert-receiver.sh --logs # show delivered payloads
+```
+
+All six rules post their digest to `http://127.0.0.1:9999/lh-alerts`.
+`setup/alert-receiver.py` writes each POST to `/tmp/lh-alerts.jsonl`
+inside the container, so the detection -> alert -> delivery loop is
+visible without any external service.
 
 ## What it proves
 
-Splunk administration basics, Windows log collection, SPL searches
-against real endpoint telemetry, and alert wiring via webhook. The SIEM
-skills every junior SOC posting asks for.
+Splunk administration (app packaging, inputs, indexes, props/transforms,
+lookups, saved searches, alert actions, dashboards), Windows log
+collection, SPL against real endpoint telemetry, index-time vs
+search-time extraction, ATT&CK mapping and alert wiring via webhook.
+The SIEM skills every junior SOC posting asks for.
 
 ## Author
 
@@ -89,12 +149,15 @@ MIT
 
 ## Screenshots
 
-Live Splunk from the compose stack (splunk/splunk:9.4, captured 01/10/2026):
+Live Splunk from the compose stack (splunk/splunk:9.4, captured 28/11/2026
+with the replayed dataset):
 
-- [The five detection searches running in the live instance](screenshots/splunkharbor-splunk-searches.png)
+- [The detection searches in the live instance](screenshots/splunkharbor-splunk-searches.png)
 - [Security overview dashboard](screenshots/splunkharbor-dashboard.png)
 - [Endpoint threat dashboard](screenshots/splunkharbor-dashboard-endpoint.png)
 - [Access and lateral movement dashboard](screenshots/splunkharbor-dashboard-access.png)
+- [SOC metrics dashboard](screenshots/splunkharbor-soc-metrics.png)
+- [Triggered alerts](screenshots/splunkharbor-alerts.png)
 
 ## Related projects
 
@@ -111,6 +174,7 @@ flowchart LR
     A[Windows endpoint] -->|Sysmon + Security logs| B[Universal Forwarder]
     B -->|splunktcp 9997| C[Splunk receiver]
     C --> D[(sysmon / wineventlog / powershell indexes)]
-    D --> E[saved searches: brute force, encoded PowerShell, scheduled tasks, lateral movement, persistence]
-    E --> F[webhook alert -> triage walkthrough]
+    D --> E[6 scheduled rules + lookups]
+    E --> F[webhook alert -> receiver -> triage report]
+    D --> G[dashboards + SOC metrics]
 ```

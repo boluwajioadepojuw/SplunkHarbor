@@ -35,6 +35,22 @@ Windows box is available.
    /tmp/lh-hec-token.txt). Then run SOCAtelier's
    datasets/splunk-replay/replay_to_splunk.py with that token.
 
+## Closing the alert loop
+
+The five saved searches run every five minutes and carry a trigger condition
+(the number of results must be greater than zero, see `savedsearches.conf`).
+The brute-force search posts its digest to a local webhook receiver:
+
+```bash
+bash setup/start-alert-receiver.sh          # start it inside the container
+bash setup/start-alert-receiver.sh --logs   # show received payloads
+```
+
+The receiver listens on `127.0.0.1:9999` inside the Splunk container, which is
+where `action.webhook.param.url` points; this works without opening any host
+firewall port. The same receiver can be run on the host when the container can
+reach it (Docker `host-gateway` is already configured for that case).
+
 ## The detection part (spl/)
 
 The spl/ folder holds the searches that turn this into a detection lab:
@@ -89,3 +105,35 @@ the TA adds richer CIM fields (per-data-model user/src fields) for hunts.
 The receiver app is 'splunkharbor_receiver' and the endpoint app is
 'splunkharbor_forwarder', so everything this lab owns is visible in one place
 under the splunkharbor namespace and easy to tell apart from stock Splunk apps.
+
+## Lookups and enrichment
+
+Three CSV lookups ship with the app in `configs/logharbor/lookups/` and
+are defined in `transforms.conf`:
+
+- `lh_assets` (`assets.csv`): host -> owner, criticality (lateral movement)
+- `lh_watchlist_users` (`watchlist_users.csv`): privileged/service accounts
+  (brute force, correlation, SOC metrics view)
+- `lh_threat_intel_ip` (`threat_intel.csv`): lab indicator list with verdict
+  and source (brute force, lateral movement, correlation)
+
+They are small on purpose: in a real deployment these come from the CMDB
+and a threat-intel platform instead of a CSV. The point is the pattern —
+the detection returns enriched rows instead of raw IPs and usernames.
+
+## SOC metrics dashboard
+
+`LH - SOC Metrics` answers the questions a shift lead asks: how many
+alerts fired in the last 24 hours, which rule is noisiest, which indexes
+are growing, which sources fail authentication the most, and whether a
+privileged account appears in failed logons. It reads `_audit` for alert
+history and the two log indexes for event counts.
+
+## Correlation rule
+
+`LH - Brute Force to Success` looks for more than five failed logons and a
+successful logon from the same source in one 5-minute bucket
+(T1110 -> T1078). The demo dataset includes one labeled 4624 success from
+`203.0.113.66` after the burst so the rule can be demonstrated; in a real
+environment this is the search that decides whether a brute force became
+a compromise.
