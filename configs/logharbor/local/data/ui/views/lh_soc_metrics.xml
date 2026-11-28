@@ -1,0 +1,76 @@
+<dashboard version="1.1">
+  <label>LH - SOC Metrics</label>
+  <description>Daily SOC view: alerts fired, events by index, noisiest sources and privileged-account activity.</description>
+  <row>
+    <panel>
+      <title>Alerts fired (last 24h)</title>
+      <single>
+        <search>
+          <query>index=_audit action=alert_fired earliest=-24h@h | stats count</query>
+          <earliest>-24h@h</earliest>
+          <latest>now</latest>
+        </search>
+      </single>
+    </panel>
+    <panel>
+      <title>Alerts by rule (last 24h)</title>
+      <table>
+        <search>
+          <query>index=_audit action=alert_fired earliest=-24h@h | stats count by ss_name | sort - count</query>
+          <earliest>-24h@h</earliest>
+          <latest>now</latest>
+        </search>
+        <option name="drilldown">none</option>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Events by index (last 24h)</title>
+      <chart>
+        <search>
+          <query>index=wineventlog OR index=sysmon earliest=-24h@h | timechart span=1h count by index</query>
+          <earliest>-24h@h</earliest>
+          <latest>now</latest>
+        </search>
+        <option name="charting.chart">column</option>
+        <option name="drilldown">none</option>
+      </chart>
+    </panel>
+    <panel>
+      <title>Top failed-logon sources (last 24h)</title>
+      <table>
+        <search>
+          <query>index=wineventlog EventCode=4625 earliest=-24h@h | top limit=5 IpAddress</query>
+          <earliest>-24h@h</earliest>
+          <latest>now</latest>
+        </search>
+        <option name="drilldown">none</option>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Watchlist accounts seen in failed logons (last 24h)</title>
+      <table>
+        <search>
+          <query>index=wineventlog EventCode=4625 earliest=-24h@h | eval user = coalesce(user, TargetUserName, "unknown") | lookup lh_watchlist_users user OUTPUT watchlist reason | search watchlist=true | stats count by user reason | sort - count</query>
+          <earliest>-24h@h</earliest>
+          <latest>now</latest>
+        </search>
+        <option name="drilldown">none</option>
+      </table>
+    </panel>
+    <panel>
+      <title>Alerts per host (last 24h)</title>
+      <table>
+        <search>
+          <query>index=_audit action=alert_fired earliest=-24h@h | stats count by ss_name</query>
+          <earliest>-24h@h</earliest>
+          <latest>now</latest>
+        </search>
+        <option name="drilldown">none</option>
+      </table>
+    </panel>
+  </row>
+</dashboard>
