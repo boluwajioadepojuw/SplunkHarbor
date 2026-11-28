@@ -7,12 +7,18 @@ services:
       SPLUNK_START_ARGS: --accept-license
       SPLUNK_PASSWORD: "${LH_PASSWORD:?set LH_PASSWORD in .env (copy .env.example)}"
       SPLUNK_APPS_URL: ""
+    # lets the container reach a webhook receiver running on the host
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
-      - "8000:8000"
+      # host ports are overridable: another lab (e.g. the Lynx API) may own :8000
+      - "${SPLUNK_WEB_PORT:-8000}:8000"
       - "9997:9997"
+      - "${SPLUNK_HEC_PORT:-8088}:8088"    # HEC, used by demo/replay_to_splunk.py
+      - "${SPLUNK_REST_PORT:-8089}:8089"  # REST, used to dispatch saved searches / import dashboards
     volumes:
       # the whole app config: inputs, props, transforms, indexes, saved searches
-      - ./configs/logharbor/local:/opt/splunk/etc/apps/splunkharbor_receiver/local:ro
+      - ./configs/logharbor:/opt/splunk/etc/apps/splunkharbor_receiver
       - splunk-etc:/opt/splunk/etc
       - splunk-var:/opt/splunk/var
 volumes:

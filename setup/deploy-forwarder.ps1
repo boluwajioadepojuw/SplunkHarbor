@@ -47,7 +47,7 @@ $InputsConf = @"
 [WinEventLog://Microsoft-Windows-Sysmon/Operational]
 disabled = 0
 index = sysmon
-renderXml = false
+renderXml = true
 "@
 Set-Content -Path ($InputsPath + "\inputs.conf") -Value $InputsConf
 
