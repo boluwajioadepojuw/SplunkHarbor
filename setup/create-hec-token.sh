@@ -29,4 +29,4 @@ say "creating token $LH_TOKEN_NAME"
   -uri https://localhost:8089 -auth "admin:$LH_PASSWORD" | tee "$LH_OUT"
 
 say "token saved to $LH_OUT"
-say "replay with: python3 datasets/splunk-replay/replay_to_splunk.py events --hec-token <token>"
+say "replay with: python3 demo/replay_to_splunk.py demo/events --hec-token <token>"
