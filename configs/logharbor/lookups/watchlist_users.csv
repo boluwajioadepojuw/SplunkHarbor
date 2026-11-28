@@ -1,0 +1,7 @@
+user,watchlist,reason
+administrator,true,privileged local administrator
+Administrator,true,privileged local administrator
+svc-backup,true,service account with backup rights
+pgustavo,false,standard user
+MORDORDC$,false,machine account
+WEC$,false,machine account

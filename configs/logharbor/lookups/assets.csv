@@ -1,0 +1,7 @@
+host,owner,criticality
+MORDORDC.mordor.local,infrastructure-team,high
+MORDORDC.theshire.local,infrastructure-team,high
+WORKSTATION5.theshire.local,user-workstations,medium
+WORKSTATION5.mordor.local,user-workstations,medium
+web01,web-team,medium
+WIN-SOC-01,windows-lab,high

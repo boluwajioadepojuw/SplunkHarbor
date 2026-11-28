@@ -1,0 +1,1 @@
+{"time": 1790877180.0, "host": "web01", "sourcetype": "WinEventLog:Security", "event": {"EventCode": "4624", "LogonType": "3", "TargetUserName": "administrator", "SubjectUserName": "-", "SubjectDomainName": "-", "IpAddress": "203.0.113.66", "WorkstationName": "ATTACKER", "Status": "0x0", "LogonProcessName": "NtLmSsp", "AuthenticationPackageName": "NTLM", "ProcessName": "-"}}

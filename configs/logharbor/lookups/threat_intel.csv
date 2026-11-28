@@ -1,0 +1,4 @@
+indicator,type,verdict,intel_source,note
+203.0.113.66,ip,malicious,lab-dataset,brute-force source in the replay dataset
+198.51.100.23,ip,malicious,lab-dataset,brute-force source in the replay dataset
+172.18.38.6,ip,benign,lab-dataset,share-access source in the replay dataset

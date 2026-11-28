@@ -1,0 +1,10 @@
+`Brute force to success: more than 5 failed logons followed by a successful logon from the same source in one 5m bucket [T1110 -> T1078 Valid Accounts].`
+index=wineventlog sourcetype="*WinEventLog:Security" (EventCode=4625 OR EventCode=4624)
+| eval ip = coalesce(src_ip, IpAddress, "unknown")
+| eval user = coalesce(user, TargetUserName, "unknown")
+| bin _time span=5m
+| stats count(eval(EventCode=4625)) as failures count(eval(EventCode=4624)) as successes by _time, ip, user
+| where failures > 5 AND successes > 0
+| lookup watchlist_users user OUTPUT watchlist reason
+| lookup threat_intel_ip indicator AS ip OUTPUT verdict
+| sort - failures
