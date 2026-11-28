@@ -7,7 +7,7 @@
       <chart>
         <search>
           <query>index=wineventlog EventCode=4625 | timechart span=1m count</query>
-          <earliest>-24h</earliest>
+          <earliest>0</earliest>
           <latest>now</latest>
         </search>
         <option name="charting.chart">line</option>
@@ -19,7 +19,7 @@
       <table>
         <search>
           <query>index=wineventlog EventCode=5140 | eval src_ip = coalesce(src_ip, IpAddress, "unknown") | eval user = coalesce(user, SubjectUserName, "unknown") | table _time, host, user, src_ip, ShareName</query>
-          <earliest>-24h</earliest>
+          <earliest>0</earliest>
           <latest>now</latest>
         </search>
         <option name="drilldown">none</option>
@@ -32,7 +32,7 @@
       <table>
         <search>
           <query>index=wineventlog EventCode=4625 | eval src_ip = coalesce(src_ip, IpAddress, "unknown") | stats count by src_ip, TargetUserName | sort - count</query>
-          <earliest>-24h</earliest>
+          <earliest>0</earliest>
           <latest>now</latest>
         </search>
         <option name="drilldown">none</option>
@@ -43,7 +43,7 @@
       <single>
         <search>
           <query>index=wineventlog EventCode=5140 | stats count</query>
-          <earliest>-24h</earliest>
+          <earliest>0</earliest>
           <latest>now</latest>
         </search>
       </single>

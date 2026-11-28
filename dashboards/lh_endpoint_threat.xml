@@ -7,7 +7,7 @@
       <table>
         <search>
           <query>index=sysmon EventCode=1 CommandLine=*-enc* | table _time, host, Image, CommandLine</query>
-          <earliest>-24h</earliest>
+          <earliest>0</earliest>
           <latest>now</latest>
         </search>
         <option name="drilldown">none</option>
@@ -18,7 +18,7 @@
       <table>
         <search>
           <query>index=sysmon EventCode=1 Image=*schtasks* | table _time, host, Image, CommandLine</query>
-          <earliest>-24h</earliest>
+          <earliest>0</earliest>
           <latest>now</latest>
         </search>
         <option name="drilldown">none</option>
@@ -31,7 +31,7 @@
       <table>
         <search>
           <query>index=sysmon EventCode=13 TargetObject=*Run* | table _time, host, Image, TargetObject</query>
-          <earliest>-24h</earliest>
+          <earliest>0</earliest>
           <latest>now</latest>
         </search>
         <option name="drilldown">none</option>
@@ -42,7 +42,7 @@
       <single>
         <search>
           <query>index=sysmon EventCode=1 Image=*powershell* | stats count</query>
-          <earliest>-24h</earliest>
+          <earliest>0</earliest>
           <latest>now</latest>
         </search>
       </single>

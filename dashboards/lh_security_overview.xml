@@ -6,8 +6,8 @@
       <title>Brute force: failed logons by source (5m windows, &gt;5)</title>
       <table>
         <search>
-          <query>index=wineventlog EventCode=4625 | eval src_ip = coalesce(src_ip, IpAddress, "unknown") | bin _time span=5m | stats count by _time, src_ip | where count &gt; 5 | sort - count</query>
-          <earliest>-24h</earliest>
+          <query>index=wineventlog EventCode=4625 | eval src_ip = coalesce(src_ip, IpAddress, "unknown") | bin _time span=5m | stats count by _time, src_ip | where count > 5 | sort - count</query>
+          <earliest>0</earliest>
           <latest>now</latest>
         </search>
         <option name="drilldown">none</option>
@@ -18,7 +18,7 @@
       <table>
         <search>
           <query>index=sysmon EventCode=1 CommandLine=*-enc* | table _time, host, Image, CommandLine</query>
-          <earliest>-24h</earliest>
+          <earliest>0</earliest>
           <latest>now</latest>
         </search>
         <option name="drilldown">none</option>
@@ -31,7 +31,7 @@
       <table>
         <search>
           <query>index=sysmon EventCode=13 TargetObject=*Run* | table _time, host, Image, TargetObject</query>
-          <earliest>-24h</earliest>
+          <earliest>0</earliest>
           <latest>now</latest>
         </search>
         <option name="drilldown">none</option>
@@ -42,7 +42,7 @@
       <single>
         <search>
           <query>index=wineventlog OR index=sysmon | stats count</query>
-          <earliest>-24h</earliest>
+          <earliest>0</earliest>
           <latest>now</latest>
         </search>
       </single>
