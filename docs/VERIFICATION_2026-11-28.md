@@ -299,3 +299,33 @@ Cause: the HEC JSON path had `INDEXED_EXTRACTIONS = json` plus automatic
 search-time JSON extraction. Fixed with `AUTO_KV_JSON = false` on both
 HEC stanzas; the indexed fields are now the only copy and the test suite
 asserts the setting.
+
+## Live endpoint validation (28/11/2026, 02:48-03:00 CET)
+
+Ran headless through VirtualBox guestcontrol on `win11-lab` (no GUI,
+auto-logon console session). What was found and fixed:
+
+1. **Forwarder input had `renderXml = false`** while the indexer parses XML.
+   `setup/fix-forwarder-sysmon.ps1` rewrote the Sysmon stanza with
+   `renderXml = true` (merging, not overwriting the other inputs).
+2. **Service account could not read the Sysmon channel**:
+   `splunk-winevtlog - subscribeToEvtChannel ... errorCode=5`. The service
+   ran as `NT SERVICE\SplunkForwarder`; switched to `LocalSystem`
+   (Splunk's default) with `sc config SplunkForwarder obj= LocalSystem`.
+
+Result after restart:
+
+- `index=sysmon host=WIN-SOC-01 | stats count` -> **28,468 events and
+  growing** (Sysmon backlog from 28-30/10 being ingested), sourcetype
+  `XmlWinEventLog:Microsoft-Windows-Sysmon/Operational`
+- `index=wineventlog host=WIN-SOC-01` continuously receiving live
+  Security/System/Application events
+- Evidence files: `docs/evidence/live-endpoint-fix-2026-11-28.txt`,
+  `docs/evidence/live-endpoint-service-account-2026-11-28.txt`,
+  `docs/evidence/live-endpoint-diagnostics-2026-11-28.txt`
+
+Known gap after this run: field extraction for the live XML sourcetypes
+(`XmlWinEventLog:*`) needs the Splunk Add-on for Windows or REPORT regex
+stanzas, so the shipped searches are verified against the replay path,
+not yet against live XML fields. Ingestion through the forwarder is
+verified.

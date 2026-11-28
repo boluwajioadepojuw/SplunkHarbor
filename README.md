@@ -117,7 +117,17 @@ log: [docs/VERIFICATION_2026-11-28.md](docs/VERIFICATION_2026-11-28.md).
 | Alert trigger + webhook | every rule fires; receiver answers HTTP 200 and logs the result |
 | Correlation rule | fires on the labeled 4624 success that follows the 4625 burst |
 | SOC metrics dashboard | alerts fired, events by index, noisiest sources, watchlist activity |
-| Sysmon via forwarder | path fixed in `deploy-forwarder.ps1` + `props.conf`; run `setup/fix-forwarder-sysmon.ps1` on the Windows VM and confirm with `index=sysmon host=<vm> | stats count` |
+| Sysmon via forwarder | **verified live on 28/11/2026** from WIN-SOC-01: Sysmon64 -> Universal Forwarder -> `index=sysmon`, 28,468+ events (sourcetype `XmlWinEventLog:Microsoft-Windows-Sysmon/Operational`). Two live blockers found and fixed: `renderXml = false` in the forwarder input, and the virtual service account `NT SERVICE\SplunkForwarder` not being allowed to read the Sysmon channel (`errorCode=5`) - switched to LocalSystem in `setup/fix-forwarder-sysmon.ps1` |
+
+### Live endpoint note
+
+The live forwarder sends rendered XML, so it arrives as
+`XmlWinEventLog:*` sourcetypes. The index keeps the events and the
+sourcetype, but field extraction for the live XML path needs the Splunk
+Add-on for Windows (or REPORT regexes); the replay path (HEC JSON) has
+its own index-time extraction, so the shipped detections are verified on
+replay data. Ingestion from the real endpoint is what was verified live.
+See [docs/VERIFICATION_2026-11-28.md](docs/VERIFICATION_2026-11-28.md).
 
 ## Alert loop (local, no external service)
 

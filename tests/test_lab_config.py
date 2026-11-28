@@ -177,3 +177,12 @@ def test_demo_has_successful_logon_after_the_burst():
     path = ROOT / "demo" / "events" / "brute-force-success-4624.jsonl"
     assert path.is_file()
     assert '"EventCode": "4624"' in path.read_text()
+
+
+def test_forwarder_xml_sourcetypes_are_parsed():
+    text = (CONF_DIR / "props.conf").read_text()
+    for stanza in (
+        "[XmlWinEventLog:Security]",
+        "[XmlWinEventLog:Microsoft-Windows-Sysmon/Operational]",
+    ):
+        assert stanza in text, f"missing {stanza}"

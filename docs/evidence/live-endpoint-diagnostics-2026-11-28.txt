@@ -1,0 +1,72 @@
+=== host/user ===
+WIN-SOC-01 soc-lab
+=== services ===
+Get-Service
+
+Name             Status
+----             ------
+SplunkForwarder Running
+Sysmon64        Running
+
+
+
+=== app local inputs.conf ===
+
+
+[WinEventLog://Microsoft-Windows-Sysmon/Operational]
+disabled = 0
+index = sysmon
+renderXml = true
+
+=== app local app.conf state ===
+=== system local inputs.conf ===
+[WinEventLog://Security]
+disabled = 0
+index = wineventlog
+
+[WinEventLog://System]
+disabled = 0
+index = wineventlog
+
+[WinEventLog://Application]
+disabled = 0
+index = wineventlog
+
+[WinEventLog://Microsoft-Windows-Sysmon/Operational]
+disabled = 0
+index = sysmon
+=== sysmon channel last 5 ===
+
+Id TimeCreated          
+-- -----------          
+11 11/28/2026 2:53:55 AM
+ 1 11/28/2026 2:53:54 AM
+ 1 11/28/2026 2:53:47 AM
+ 1 11/28/2026 2:53:47 AM
+ 1 11/28/2026 2:53:43 AM
+
+
+
+sysmon channel readable
+=== UF log filtered ===
+11-28-2026 02:48:55.178 +0100 INFO  Shutdown [2760 Shutdown] - shutting down level="ShutdownLevel_WinEventLogInput"
+11-28-2026 02:48:55.178 +0100 INFO  Shutdown [2760 Shutdown] - shutting down name="WinEventLogInputProcessor"
+11-28-2026 02:48:55.677 +0100 WARN  TcpOutputProc [7816 parsing] - Pipeline data does not have indexKey. [_path] = C:\Program Files\SplunkUniversalForwarder\bin\splunk-winevtlog.exe\n[_raw] = \n[_stmid] = RRoNC4FnBYKQ1QC\n[MetaData:Source] = source::WinEventLog\n[MetaData:Host] = host::WIN-SOC-01\n[MetaData:Sourcetype] = sourcetype::WinEventLog\n[_done] = _done\n[_conf] = source::WinEventLog|host::WIN-SOC-01|WinEventLog|\n
+11-28-2026 02:48:57.896 +0100 INFO  Shutdown [2760 Shutdown] - shutting down name="Pipeline:wineventlog"
+11-28-2026 02:49:07.975 +0100 WARN  SSLOptions [0 MainThread] - server.conf/[sslConfig]/sslVerifyServerCert is false disabling certificate validation; must be set to "true" for increased security
+11-28-2026 02:49:08.082 +0100 INFO  LMConfig [8692 MainThread] - key=license_warnings_update_interval not found in licenser stanza of server.conf, defaulting=0
+11-28-2026 02:49:08.082 +0100 INFO  LMStackMgr [8692 MainThread] - Initalized license_warnings_update_interval=auto
+11-28-2026 02:49:08.082 +0100 INFO  LMStackMgr [8692 MainThread] - Added policy WinSz=30 Warnings=3 MaxSize=0 isDefault=1 features= for free
+11-28-2026 02:49:08.082 +0100 INFO  LMStackMgr [8692 MainThread] - Added policy WinSz=30 Warnings=5 MaxSize=0 isDefault=1 features= for forwarder
+11-28-2026 02:49:08.085 +0100 INFO  LMStackMgr [8692 MainThread] - Replaced with latest policy WinSz=30 Warnings=7 MaxSize=0 isDefault=1 features= for forwarder
+11-28-2026 02:49:08.087 +0100 INFO  LMStackMgr [8692 MainThread] - Initialized hideQuotaWarning = "0"
+11-28-2026 02:49:08.601 +0100 INFO  SpecFiles [8692 MainThread] - Found external scheme definition for stanza="WinEventLog://" from spec file="C:\Program Files\SplunkUniversalForwarder\etc\system\README\inputs.conf.spec" with parameters="start_from, use_old_eventlog_api, use_threads, thread_wait_time_msec, suppress_checkpoint, suppress_sourcename, suppress_keywords, suppress_type, suppress_task, suppress_opcode, current_only, batch_size, checkpointInterval, checkpointSync, channel_wait_time, disabled, evt_resolve_ad_obj, evt_skip_GUID_resolution, evt_dc_name, evt_dns_name, evt_resolve_ad_ds, evt_ad_cache_disabled, evt_ad_cache_exp, evt_ad_cache_exp_neg, evt_ad_cache_max_entries, evt_exclude_fields, evt_sid_cache_disabled, evt_sid_cache_exp, evt_sid_cache_exp_neg, evt_sid_cache_max_entries, wec_event_format, index, whitelist, blacklist, whitelist1, whitelist2, whitelist3, whitelist4, whitelist5, whitelist6, whitelist7, whitelist8, whitelist9, blacklist1, blacklist2, blacklist3, blacklist4, blacklist5, blacklist6, blacklist7, blacklist8, blacklist9, key, suppress_text, renderXml"
+11-28-2026 02:49:09.226 +0100 INFO  ModularInputs [8692 MainThread] - Introspection setup completed for scheme "WinEventLog".
+11-28-2026 02:49:11.458 +0100 WARN  DC:DeploymentClient [8692 MainThread] - DeploymentClient explicitly disabled through config.
+11-28-2026 02:49:11.464 +0100 WARN  HTTPAuthManager [8692 MainThread] - pass4SymmKey length is too short. See pass4SymmKey_minLength under the general stanza in server.conf.
+11-28-2026 02:49:11.464 +0100 WARN  SHCConfig [8692 MainThread] - Default pass4symkey is being used. Please change to a random one.
+11-28-2026 02:49:11.803 +0100 WARN  SearchLogCopier [8276 DispatchReaper] - Config setting enabled is invalid. Feature is disabled.
+11-28-2026 02:49:12.848 +0100 WARN  X509Verify [1832 HTTPDispatch] - X509 certificate (O=SplunkUser,CN=SplunkServerDefaultCert) should not be used, as it is issued by Splunk's own default Certificate Authority (CA). This puts your Splunk instance at very high-risk of the MITM attack. Either commercial-CA-signed or self-CA-signed certificates must be used; see: <http://docs.splunk.com/Documentation/Splunk/latest/Security/Howtoself-signcertificates>
+11-28-2026 02:49:20.529 +0100 ERROR ExecProcessor [9200 ExecProcessor] - message from ""C:\Program Files\SplunkUniversalForwarder\bin\splunk-winevtlog.exe"" splunk-winevtlog - WinEventLogChannel::subscribeToEvtChannel: Could not subscribe to Windows Event Log channel 'Microsoft-Windows-Sysmon/Operational'
+11-28-2026 02:49:20.529 +0100 ERROR ExecProcessor [9200 ExecProcessor] - message from ""C:\Program Files\SplunkUniversalForwarder\bin\splunk-winevtlog.exe"" splunk-winevtlog - WinEventLogChannel::init: Init failed, unable to subscribe to Windows Event Log channel 'Microsoft-Windows-Sysmon/Operational': errorCode=5
+=== DONE ===

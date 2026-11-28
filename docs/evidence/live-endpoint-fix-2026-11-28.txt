@@ -1,0 +1,14 @@
+[02:48:53] host=WIN-SOC-01 user=soc-lab
+[02:48:53] checking Sysmon
+[02:48:54] Sysmon: Sysmon64 is Running
+[02:48:54] locating the forwarder app
+[02:48:54] current inputs.conf:
+[02:48:54]   [WinEventLog://Microsoft-Windows-Sysmon/Operational]
+[02:48:54]   disabled = 0
+[02:48:54]   index = sysmon
+[02:48:54]   renderXml = false
+[02:48:54] wrote C:\Program Files\SplunkUniversalForwarder\etc\apps\splunkharbor_forwarder\local\inputs.conf
+[02:48:54] restarting the forwarder
+[02:49:16] SplunkForwarder is Running
+[02:49:17] done. Verify in Splunk:
+[02:49:17]   index=sysmon host=WIN-SOC-01 | stats count by EventCode
