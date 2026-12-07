@@ -4,8 +4,8 @@
 
 A Splunk SIEM lab that stands up on one Linux machine. Docker Compose
 deployment, scripted forwarder setup, and a working ingestion path for
-Windows endpoint logs. Six scheduled detection rules, three dashboards
-plus a SOC metrics view, ATT&CK mapping and a webhook alert loop.
+Windows endpoint logs. Six scheduled detection rules, four dashboards (three investigation views
+plus a SOC metrics view), ATT&CK mapping and a webhook alert loop.
 
 ## What you get
 

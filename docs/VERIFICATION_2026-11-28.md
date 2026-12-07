@@ -16,7 +16,7 @@ file exists so every CV / README claim can be traced to a check that was run.
 
 ### 1. App and config load
 
-- All five saved searches appear in the app context:
+- All six saved searches appear in the app context:
   `curl -k -u admin:*** "https://localhost:8089/servicesNS/nobody/splunkharbor_receiver/saved/searches?output_mode=json"`
 - Custom indexes exist: `sysmon`, `wineventlog`, `powershell`
   (`/services/data/indexes`).
@@ -47,7 +47,7 @@ wineventlog | WinEventLog:Security                             | 12
 Routing works: JSON Security events -> `wineventlog`, JSON Sysmon events ->
 `sysmon`, exactly as `props.conf` + `transforms.conf` configure.
 
-### 3. The five detections return real rows
+### 3. The six rules return real rows
 
 ```
 index=wineventlog EventCode=4625
@@ -133,10 +133,10 @@ audit:     action=alert_fired  ss_name="LH - Brute Force Detection"
 
 The trigger condition now evaluates to true on the brute-force cluster.
 
-**Scheduling root cause (fixed).** The five searches were loaded but never
+**Scheduling root cause (fixed).** The saved searches were loaded but never
 picked up by the cron scheduler: Splunk 9 reads **`enableSched = 1`**, not the
-deprecated `is_scheduled` key. After adding `enableSched = 1` to all five
-stanzas and restarting Splunk, the REST API returns
+deprecated `is_scheduled` key. After adding `enableSched = 1` to every
+stanza and restarting Splunk, the REST API returns
 `next_scheduled_time: 2026-11-27 23:50:00 UTC` — proof that the search is now
 admitted to the scheduler. Two further environment notes discovered here:
 
@@ -224,7 +224,7 @@ The replay was executed at 00:03:38 UTC; the 00:05 scheduled run then produced
 | LH - Persistence | Sysmon EID 13, `...CurrentVersion\Run\Updater` | 1 | 1 | - |
 | LH - Brute Force Detection | Security 4625 burst from 203.0.113.66 | 1 | 1 | webhook (HTTP 200) |
 
-All five rules are therefore scheduled and triggered on real events. The
+All six rules are therefore scheduled and triggered on real events. The
 `alert_fired` audit index contains one entry per rule for that run.
 
 ### Persistence rule fix (found during this verification)

@@ -22,7 +22,7 @@ Windows box is available.
    download the Splunk .deb from a free splunk.com account (bare-metal path).
 2. Docker: `docker compose up -d` - the stack mounts
    `configs/logharbor/local` into the receiver app, so inputs, index
-   routing and the five saved searches are live on first boot.
+   routing and the six rules are live on first boot.
    Bare-metal: run `install-splunk.sh`, then `configure-inputs.sh`
    (deploys the same repo configs and opens TCP 9997).
 3. On the Windows endpoint, run `deploy-forwarder.ps1 -SplunkHost <linux-ip>`:
@@ -37,7 +37,7 @@ Windows box is available.
 
 ## Closing the alert loop
 
-The five saved searches run every five minutes and carry a trigger condition
+The six rules run every five minutes and carry a trigger condition
 (the number of results must be greater than zero, see `savedsearches.conf`).
 The brute-force search posts its digest to a local webhook receiver:
 
@@ -63,7 +63,7 @@ The spl/ folder holds the searches that turn this into a detection lab:
 - persistence: Run key and startup folder writes
 
 Each search file starts with a backtick comment explaining what it catches
-and what to tune. The same five searches ship as saved searches in
+and what to tune. The same six rules ship as saved searches in
 `configs/logharbor/local/savedsearches.conf` (cron every 5 minutes; the
 brute-force search also fires a webhook - replace the placeholder URL).
 See spl/triage-walkthrough.md for a worked example: an alert fires, you
@@ -97,7 +97,7 @@ Splunk_TA_windows on the receiver for full CIM-compliant extraction:
    and `user` are populated by the add-on; without it, the coalesce
    fallbacks in the searches still keep the detections working.
 
-The coalesce pattern means the five detections are correct in both modes;
+The coalesce pattern means the six rules are correct in both modes;
 the TA adds richer CIM fields (per-data-model user/src fields) for hunts.
 
 ## Why the pieces are named this way
