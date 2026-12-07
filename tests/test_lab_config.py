@@ -77,12 +77,13 @@ def test_compose_publishes_hec_and_rest_ports():
 
 def test_forwarder_stanzas_use_xml_extraction():
     text = (CONF_DIR / "props.conf").read_text()
-    for stanza in (
-        "[XmlWinEventLog:Microsoft-Windows-Sysmon/Operational]",
-        "[XmlWinEventLog:Security]",
+    for stanza, report in (
+        ("[XmlWinEventLog:Microsoft-Windows-Sysmon/Operational]", "lhxml-sysmon"),
+        ("[XmlWinEventLog:Security]", "lhxml-security"),
     ):
         block = text.split(stanza, 1)[1].split("\n[", 1)[0]
-        assert "KV_MODE = xml" in block, f"{stanza} must extract XML fields"
+        assert f"REPORT-{report}" in block, f"{stanza} needs REPORT extraction"
+        assert "KV_MODE = none" in block, f"{stanza} must not rely on KV_MODE xml"
 
 
 def test_hec_stanzas_use_index_time_json_extraction():
@@ -186,3 +187,11 @@ def test_forwarder_xml_sourcetypes_are_parsed():
         "[XmlWinEventLog:Microsoft-Windows-Sysmon/Operational]",
     ):
         assert stanza in text, f"missing {stanza}"
+
+def test_forwarder_xml_fields_are_extracted():
+    props = (CONF_DIR / "props.conf").read_text()
+    transforms = (CONF_DIR / "transforms.conf").read_text()
+    assert "REPORT-lhxml-sysmon" in props
+    assert "REPORT-lhxml-security" in props
+    for stanza in ("[lhxml_eventcode]", "[lhxml_image]", "[lhxml_commandline]"):
+        assert stanza in transforms, f"missing {stanza}"

@@ -329,3 +329,22 @@ Known gap after this run: field extraction for the live XML sourcetypes
 stanzas, so the shipped searches are verified against the replay path,
 not yet against live XML fields. Ingestion through the forwarder is
 verified.
+## Live XML field extraction fix (07/12/2026)
+
+The last open gap: events from the real forwarder arrive as
+`XmlWinEventLog:*` and the earlier `KV_MODE = xml` stanzas did not
+produce searchable fields (no Splunk Add-on for Windows installed).
+Detections therefore only had field data on the HEC replay path.
+
+Fix: explicit `REPORT-lhxml-*` regex extractions in `transforms.conf`,
+referenced from the two forwarder stanzas in `props.conf`. Fields:
+`EventCode` (from `<EventID>`), `Image`, `ParentImage`, `CommandLine`,
+`TargetObject`, `User`, `TargetUserName`, `IpAddress`, `ShareName`.
+
+Test: one sample Sysmon EID 1 XML event and one Security 4625 XML event
+were sent through HEC with the real `XmlWinEventLog:*` sourcetypes. Both
+landed in the right indexes and produced the expected fields. The
+encoded-PowerShell rule then matched the live XML event
+(`EventCode=1`, `CommandLine` contains `-enc`). The two test events were
+removed by resetting the lab and replaying the clean 16-event dataset
+afterwards.
