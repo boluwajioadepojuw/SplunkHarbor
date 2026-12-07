@@ -172,6 +172,27 @@ with the replayed dataset):
 - [SOC metrics dashboard](screenshots/splunkharbor-soc-metrics.png)
 - [Triggered alerts](screenshots/splunkharbor-alerts.png)
 
+## Part of a three-project lab
+
+SplunkHarbor is the Splunk arm of a three-project lab built around the same
+Windows telemetry. The projects share the endpoint and the dataset, not code:
+each one is deployable and demonstrable on its own.
+
+```mermaid
+flowchart LR
+    W[Windows endpoint WIN-SOC-01] --> F[Universal Forwarder]
+    W --> A[Elastic Agent]
+    F --> S[SplunkHarbor: 6 SPL rules, alerts, dashboards]
+    A --> O[SOCAtelier: cases, osTicket, IR reports]
+    R[Sigma rules] --> O
+    R --> G[SigScope: ATT&CK coverage gate]
+```
+
+- **SOCAtelier** - the Elastic-based SOC console: cases, osTicket, 29 Sigma rules
+- **SigScope** - the ATT&CK coverage gate for the Sigma rules behind both stacks
+- **SplunkHarbor** (this repo) - the same telemetry in Splunk: scheduled SPL
+  detections, alert actions, dashboards and analysis reports
+
 ## Related projects
 
 - [SOCAtelier](https://github.com/boluwajioadepojuw/SOCAtelier) - the SOC lab console that consumes the same telemetry
